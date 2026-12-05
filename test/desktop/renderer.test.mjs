@@ -62,9 +62,10 @@ async function loadRenderer() {
   };
   globalThis.document = documentStub;
   globalThis.window = windowStub;
-  await import(`../../desktop/renderer/renderer.mjs?case=${++caseId}`);
+  const module = await import(`../../desktop/renderer/renderer.mjs?case=${++caseId}`);
   await new Promise((resolve) => setImmediate(resolve));
   return {
+    module,
     elements,
     sendState: (message) => handlers.state?.(message),
     setConnected: (value) => handlers.connection?.({ connected: value })
@@ -140,4 +141,17 @@ test('al cambiar de clip el nuevo se funde sobre el anterior en la otra capa', a
   elements['clip-image'].dispatch('load');
   assert.equal(elements['clip-image'].classList.contains('visible'), true);
   assert.equal(elements['clip-image-b'].classList.contains('visible'), false);
+});
+
+test('props: posicion como en VTS (-1 izquierda/abajo) y tamano relativo a la ventana', async () => {
+  const { module } = await loadRenderer();
+  assert.deepEqual(module.propStyle({ x: 0, y: 0, size: 0.3 }), { left: '50%', top: '50%', width: '30%' });
+  assert.deepEqual(module.propStyle({ x: -1, y: -1, size: 0.5 }), { left: '0%', top: '100%', width: '50%' });
+  assert.deepEqual(module.propStyle({ x: 5, y: 1 }), { left: '100%', top: '0%', width: '30%' });
+});
+
+test('props: sin capa de props en el HTML el estado sigue funcionando', async () => {
+  const { elements, sendState } = await loadRenderer();
+  sendState({ type: 'state', clip: null, props: [{ id: 'mug', file: 'assets/props/mug.png', x: 0, y: 0, size: 0.2 }] });
+  assert.equal(elements.placeholder.classList.contains('visible'), true);
 });

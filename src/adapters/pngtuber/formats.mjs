@@ -10,6 +10,11 @@ export function clipKind(file) {
   return null;
 }
 
+// Los props (recursos "item") se dibujan encima del clip: solo imagenes.
+export function supportedPropExtensions() {
+  return [...IMAGE_EXTENSIONS];
+}
+
 export function supportedClipExtensions() {
   return [...IMAGE_EXTENSIONS, ...VIDEO_EXTENSIONS];
 }

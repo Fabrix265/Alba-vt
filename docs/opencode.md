@@ -19,9 +19,19 @@ cd ruta\a\Alba-vt
 opencode
 ```
 
-Si abres opencode en otro proyecto, Alba no se entera. Para usarla con todos tus
-proyectos hace falta instalar el plugin de forma global; eso queda para la fase
-de instalación (ver el [roadmap](../README.md#roadmap)).
+Si abres opencode en otro proyecto, Alba no se entera… salvo que instales el
+plugin global:
+
+```powershell
+npm run setup -- --opencode
+```
+
+Escribe `~/.config/opencode/plugins/alba.js` (un cargador de una línea que
+apunta a esta carpeta) y agrega `mcp.alba` a `~/.config/opencode/opencode.json`
+(con respaldo `.alba-backup`). Si tu config es `opencode.jsonc`, te muestra la
+línea para agregarla a mano. En la carpeta de Alba el plugin global se calla
+para no duplicar eventos con el del proyecto. Se deshace con
+`npm run setup -- --uninstall`. Si usas `OPENCODE_CONFIG_DIR`, se respeta.
 
 ## Comprobación paso a paso
 
@@ -143,8 +153,7 @@ a Alba, que las escribe en su globo letra por letra y mueve la boca:
   `settings.responseMaxChars` en `config/phrases.json` (`0` = sin límite).
 - Mientras lee la respuesta, sus frases propias esperan.
 - Para apagarlo: `ALBA_SPEAK_RESPONSES=false` en `.env` y reinicia opencode.
-- Cuando llegue la voz (Fase 2), estas mismas frases serán las que diga en voz
-  alta.
+- Con [voz](voice.md), estas mismas frases son las que dice en voz alta.
 
 Además, Alba tiene **frases propias** para cada momento (pensar, leer,
 programar, terminar, errores…) en `config/phrases.json`. Ver
@@ -159,7 +168,7 @@ la escena; puedes añadirla siguiendo [Crea tus propias cosas](customize.md#paso
 |---|---|---|
 | `alba status` dice «Bridge no disponible» | El bridge no está arrancado | `npm start` en otra terminal |
 | `alba status` da `Bridge HTTP 401` | Token distinto entre `.env` y el bridge | Reinicia `npm start` después de cambiar `.env` |
-| No aparece `opencode` en `alba status` | opencode se abrió desde otra carpeta | Ciérralo y ábrelo desde la carpeta de Alba |
+| No aparece `opencode` en `alba status` | opencode se abrió desde otra carpeta | Ábrelo desde la carpeta de Alba o instala el plugin global (`npm run setup -- --opencode`) |
 | No aparece `opencode` y sí lo abriste desde ahí | opencode se abrió antes de existir el plugin, o el plugin dio error | Reinicia opencode; mira sus logs (servicio `alba`) |
 | opencode muestra «Alba: bridge no disponible» | El plugin no llega al bridge | Arranca `npm start`; el plugin vuelve a intentar con el siguiente evento |
 | opencode muestra «Alba: revisa .env» | Falta `ALBA_TOKEN` o el puerto es inválido | Corrige `.env` y reinicia opencode |

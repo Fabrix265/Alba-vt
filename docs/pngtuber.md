@@ -238,9 +238,14 @@ abierta) y `"clients": 1` (la ventana está conectada).
   Tamaño original del clip**. En modo interacción (`Ctrl+Alt+A`) también puedes
   usar la **rueda del ratón** sobre Alba o arrastrar un borde o una esquina. El
   tamaño se guarda y se restaura al reiniciar.
-- El menú de la bandeja permite mostrar a Alba, reconectar o salir.
+- El menú de la bandeja permite mostrar a Alba, dormirla o despertarla,
+  reconectar o salir. **`Ctrl+Alt+D`** (o lo que pongas en
+  `ALBA_SLEEP_SHORTCUT`) la duerme o despierta desde cualquier programa.
+- **Props:** los recursos `item` de una escena (teclado, taza…) se dibujan
+  encima del clip, con la posición y el tamaño de `assets.json`. Ver
+  [Añadir un recurso → Props](adding-an-asset.md#props).
 - Solo hay una ventana a la vez: si ya está abierta, `npm run pet` no abre otra.
-- Los clientes de siempre (plugin de opencode, MCP, HTTP, CLI) funcionan
+- Los clientes de siempre (opencode, Claude Code, MCP, HTTP, CLI) funcionan
   igual: llegan eventos, el director cambia de escena y la ventana cambia de
   clip.
 - **No hay hotkeys en este modo.** `alba hotkeys` lo explica, y el servidor
@@ -356,9 +361,15 @@ y después retransmite cada cambio de escena (mensaje `state`):
     "kind": "image",
     "loop": true,
     "fit": "contain"
-  }
+  },
+  "props": [
+    { "id": "keyboard", "file": "assets/props/keyboard.png", "x": 0, "y": -0.2, "size": 0.3 }
+  ]
 }
 ```
+
+`props` lista los objetos que la ventana dibuja encima del clip (vacío al
+dormir); los que faltan no aparecen.
 
 Cuando alguien usa `say` (por ejemplo `avatar_say`), el hub envía además un
 mensaje puntual para el globo de diálogo, recortado a 280 caracteres:

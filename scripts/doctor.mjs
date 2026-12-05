@@ -10,6 +10,8 @@ import { createVtsClient } from '../src/adapters/vts/client.mjs';
 import { createVtsAuth, readAuthToken } from '../src/adapters/vts/auth.mjs';
 import { parseSize } from '../desktop/state.mjs';
 import { CLIP_REASONS, resolveClip } from '../src/adapters/pngtuber/resolve.mjs';
+import { createVoice } from '../src/voice/index.mjs';
+import { claudeConfigDir, opencodeConfigDir, MARKER } from './lib/integrations.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -23,10 +25,25 @@ function electronStatus(rootDir) {
   }
 }
 
+// Solo lee: que agentes pueden avisar a Alba (en esta carpeta o en cualquiera).
+export function agentIntegrations({ rootDir, env = {} }) {
+  const has = (file, text) => { try { return fs.readFileSync(file, 'utf8').includes(text); } catch { return false; } };
+  const opencode = has(path.join(opencodeConfigDir({ env }), 'plugins', 'alba.js'), MARKER)
+    ? 'opencode en cualquier carpeta'
+    : fs.existsSync(path.join(rootDir, '.opencode', 'plugins', 'alba.js')) ? 'opencode desde esta carpeta' : null;
+  const claude = has(path.join(claudeConfigDir({ env }), 'settings.json'), 'clients/claude-code/hook.mjs')
+    ? 'Claude Code en cualquier carpeta'
+    : has(path.join(rootDir, '.claude', 'settings.json'), 'clients/claude-code/hook.mjs') ? 'Claude Code desde esta carpeta' : null;
+  const list = [opencode, claude].filter(Boolean);
+  return list.length
+    ? `${list.join('; ')}. Para usarla en cualquier proyecto: npm run setup -- --opencode --claude`
+    : 'Ningun agente conectado; ver docs/claude-code.md y docs/opencode.md';
+}
+
 export async function runDoctor({
   rootDir = projectRoot, env = process.env, nodeVersion = process.versions.node,
   authTimeoutMs = 60000, requestTimeoutMs = 5000, connectTimeoutMs = 3000,
-  announce = () => {}
+  announce = () => {}, checkVoice = true, voiceFactory = createVoice
 } = {}) {
   const checks = [];
   const inventory = {
@@ -63,7 +80,8 @@ export async function runDoctor({
     });
     inventory.assets = registry.list().map((id) => {
       const type = config.assets[id].type;
-      const supported = !adapter?.assetTypes || adapter.assetTypes.includes(type);
+      // Los sonidos los reproduce el bridge: valen en cualquier modo.
+      const supported = type === 'sound' || !adapter?.assetTypes || adapter.assetTypes.includes(type);
       if (supported && type === 'clip') {
         // Misma validacion que usa el adapter: carpeta, formato, tamano y existencia.
         const { clip, reason } = resolveClip({ ...config.assets[id], id }, { rootDir });
@@ -79,7 +97,22 @@ export async function runDoctor({
   } catch {
     check('error', 'Config', 'Configuracion invalida. Revisa config/ y sus schemas antes de arrancar.');
   }
+  check('ok', 'Agentes', agentIntegrations({ rootDir, env: settings }));
   if (!adapter) return result();
+  if (checkVoice) {
+    // Solo detecta el motor; no reproduce nada.
+    const voice = voiceFactory({ env: settings, logger: { warn() {}, log() {} } });
+    try {
+      const status = await voice.init({ warm: false });
+      check(status.available ? 'ok' : 'warning', 'Voz', status.available
+        ? `${status.engine === 'edge-tts' ? 'Edge (edge-tts)' : 'Windows (SAPI)'}: ${status.voice}`
+        : `Sin voz: ${status.reason}. Alba habla con el globo; ver docs/voice.md`);
+    } catch (error) {
+      check('warning', 'Voz', `No se pudo revisar la voz (${error.message})`);
+    } finally {
+      voice.close?.();
+    }
+  }
   if (adapter.name === 'fake') {
     check('ok', 'Modo', 'fake: no abre VTS ni una ventana; util para demos y tests');
     return result();

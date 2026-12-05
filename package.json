@@ -12,12 +12,17 @@
     "alba": "clients/cli/alba.mjs"
   },
   "scripts": {
-    "start": "node src/index.mjs",
+    "setup": "node scripts/setup.mjs",
+    "start": "node scripts/start.mjs",
+    "bridge": "node src/index.mjs",
     "alba": "node clients/cli/alba.mjs",
     "doctor": "node scripts/doctor.mjs",
     "demo": "node scripts/demo.mjs",
     "test": "node --test \"test/**/*.test.mjs\"",
-    "pet": "electron desktop/main.mjs"
+    "pet": "electron desktop/main.mjs",
+    "panel": "node scripts/panel.mjs",
+    "panel:terminal": "node scripts/panel.mjs --terminal",
+    "avatar": "node scripts/avatar.mjs"
   },
   "dependencies": {
     "dotenv": "^18.0.9",

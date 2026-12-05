@@ -1,10 +1,10 @@
 import { createCapabilities } from '../../core/capabilities.mjs';
 import { warnOnce } from '../../core/log.mjs';
 import { createHub } from './hub.mjs';
-import { supportedClipExtensions } from './formats.mjs';
+import { supportedClipExtensions, supportedPropExtensions } from './formats.mjs';
 import { createPetLauncher } from './launcher.mjs';
 import { sayMessage, stateMessage } from './protocol.mjs';
-import { selectClip } from './resolve.mjs';
+import { resolveProps, selectClip } from './resolve.mjs';
 
 const DEFAULT_PORT = 8791;
 
@@ -24,7 +24,8 @@ export function createPngtuberAdapter({
   const capabilities = createCapabilities({
     hotkeys: false,
     parameters: false,
-    items: false,
+    // Props: overlay propio dentro de la ventana (no necesita VTS).
+    items: true,
     clips: true,
     modelDetection: false,
     processControl: false
@@ -46,7 +47,8 @@ export function createPngtuberAdapter({
       logger.warn?.(`pngtuber-clip:${selection.missing}`,
         `PNGTuber: falta el clip ${selection.missing}; se usa ${selection.clip.id} (revisa npm run doctor)`);
     }
-    const message = stateMessage({ state, scene: selection.scene, clip: selection.clip, talking });
+    const props = state?.asleep ? [] : resolveProps(state?.props, { assets: context.assets, rootDir });
+    const message = stateMessage({ state, scene: selection.scene, clip: selection.clip, talking, props });
     const signature = JSON.stringify(message);
     if (signature === lastSignature) return current;
     current = message;
@@ -88,16 +90,16 @@ export function createPngtuberAdapter({
 
   return {
     name: 'pngtuber',
-    assetTypes: Object.freeze(['clip']),
+    assetTypes: Object.freeze(['clip', 'item']),
     // Un clip puede tener cualquiera de estas extensiones aunque assets.json diga otra.
-    assetExtensions: Object.freeze({ clip: supportedClipExtensions() }),
+    assetExtensions: Object.freeze({ clip: supportedClipExtensions(), item: supportedPropExtensions() }),
     capabilities,
     connect,
     disconnect,
     applyState,
     setMouth,
-    speak({ text } = {}) {
-      const message = sayMessage(text);
+    speak({ text, audio } = {}) {
+      const message = sayMessage(text, { durationMs: audio?.durationMs });
       if (message) socketHub?.notify?.(message);
     },
     refresh() { return render(); },

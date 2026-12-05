@@ -3,8 +3,9 @@
 Con el bridge activo (`npm start`), consulta `alba list` y `alba hotkeys`.
 Si no tienes el bin `alba` instalado, todos los ejemplos funcionan sustituyendo
 `alba` por `npm run alba --` o `node clients/cli/alba.mjs`. No necesitas instalar
-nada globalmente. `npm link` modifica el entorno fuera del proyecto y requiere
-aprobación aparte.
+nada globalmente. Para tener `alba` en cualquier terminal usa
+`npm run setup -- --cli` (ejecuta `npm link`, que modifica el entorno fuera del
+proyecto; se deshace con `npm unlink -g alba-vt`).
 
 Para crear una expresión completa (escena, hotkey o clip, comando y regla) en cualquiera de los dos modos, empieza por [Crea tus propias cosas](customize.md).
 

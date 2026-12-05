@@ -1,7 +1,14 @@
 # Idea: panel de control de Alba
 
-> **Estado: idea en diseño, sin código.** Este documento describe qué podría ser
-> el panel para decidirlo antes de implementarlo. Nada de esto existe todavía.
+> **Estado: implementado.** Este documento queda como registro del diseño. La
+> guía de uso está en [docs/panel.md](../panel.md).
+>
+> Decisiones tomadas: ventana propia en Electron (y una versión de terminal sin
+> Electron); cambio de modo con **reinicio guiado** (opción A): `npm start`
+> vigila el bridge y lo vuelve a levantar cuando el panel lo pide por
+> `POST /control`; el bridge sigue arrancando primero (el panel se conecta a él).
+> El cambio en vivo (opción B) y que el panel arranque el bridge quedan para la
+> fase de instalación.
 
 ## El problema
 

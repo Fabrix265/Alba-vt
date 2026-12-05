@@ -49,6 +49,8 @@
       "required": ["id", "when", "intent"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
+        "enabled": { "type": "boolean", "description": "false apaga la regla sin borrarla" },
+        "description": { "type": "string" },
         "when": { "$ref": "#/$defs/when" },
         "intent": { "type": "string", "minLength": 1 },
         "priority": { "type": "number" },

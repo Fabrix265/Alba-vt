@@ -32,6 +32,8 @@ export function createRulesEngine({ rules = [], now = () => Date.now() } = {}) {
   function evaluate(event, at = now(), state = {}) {
     let fired = null;
     for (const rule of list) {
+      // "enabled": false apaga la regla sin borrarla (lo usa el panel).
+      if (rule.enabled === false) continue;
       if (!matchesWhen(rule.when, event, state)) continue;
 
       const debounceMs = rule.debounceMs ?? 0;

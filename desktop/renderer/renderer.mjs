@@ -11,6 +11,7 @@ const bubbleText = document.getElementById('bubble-text') ?? bubble;
 const BUBBLE_STYLES = new Set(['terminal', 'comic', 'subtitulo', 'tarjeta']);
 const TYPE_MS = 28;
 const statusDot = document.getElementById('status');
+const propsLayer = document.getElementById('props');
 const RESIZE_EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 // assets.json usa contain/cover/stretch; CSS llama "fill" a stretch.
 const OBJECT_FIT = { contain: 'contain', cover: 'cover', stretch: 'fill' };
@@ -167,8 +168,11 @@ function hideBubble() {
 function nextBubble() {
   if (bubbleTimer) clearTimeout(bubbleTimer);
   bubbleTimer = null;
-  const text = bubbleQueue.shift();
-  if (text === undefined) { hideBubble(); return; }
+  const next = bubbleQueue.shift();
+  if (next === undefined) { hideBubble(); return; }
+  const { text, durationMs } = next;
+  // Con voz, escribe al ritmo del audio (termina un poco antes que la voz).
+  const typeMs = durationMs ? Math.min(60, Math.max(12, (durationMs * 0.8) / Math.max(1, [...text].length))) : TYPE_MS;
   bubbleState = 'typing';
   bubbleText.textContent = '';
   bubble.classList.add('visible');
@@ -178,20 +182,22 @@ function nextBubble() {
     // Con frases en espera escribe mas rapido.
     index = Math.min(chars.length, index + (bubbleQueue.length ? 2 : 1));
     bubbleText.textContent = chars.slice(0, index).join('');
-    if (index < chars.length) { typeTimer = setTimeout(step, TYPE_MS); return; }
+    if (index < chars.length) { typeTimer = setTimeout(step, typeMs); return; }
     typeTimer = null;
     bubbleState = 'holding';
     // Se queda un poco mas que el tiempo de lectura del bridge para no
     // parpadear entre una frase y la siguiente.
-    const hold = bubbleQueue.length ? 300 : Math.min(9000, Math.max(1500, chars.length * 45)) + 900;
+    const hold = bubbleQueue.length ? 300
+      : durationMs ? Math.max(1200, durationMs * 0.2) + 900
+      : Math.min(9000, Math.max(1500, chars.length * 45)) + 900;
     bubbleTimer = setTimeout(nextBubble, hold);
   };
   step();
 }
 
-function showBubble(text) {
+function showBubble(text, durationMs = null) {
   if (!text) return;
-  bubbleQueue.push(String(text));
+  bubbleQueue.push({ text: String(text), durationMs: Number(durationMs) || null });
   while (bubbleQueue.length > 8) bubbleQueue.shift();
   if (bubbleState === 'idle' || bubbleState === 'holding') nextBubble();
 }
@@ -201,13 +207,48 @@ function setBubbleStyle(style) {
   for (const name of BUBBLE_STYLES) document.body.classList.toggle(`bubble-${name}`, name === chosen);
 }
 
+// Posicion de un prop: x, y de -1 a 1 (como en VTS: -1 izquierda/abajo);
+// size es la fraccion del ancho de la ventana. Funcion pura para las pruebas.
+export function propStyle({ x = 0, y = 0, size = 0.3 } = {}) {
+  const unit = (value) => Math.min(1, Math.max(-1, Number(value) || 0));
+  return {
+    left: `${((unit(x) + 1) / 2) * 100}%`,
+    top: `${((1 - unit(y)) / 2) * 100}%`,
+    width: `${Math.min(200, Math.max(1, (Number(size) || 0.3) * 100))}%`
+  };
+}
+
+// Mantiene un <img> por prop; los que ya estaban no parpadean.
+function renderProps(props = []) {
+  if (!propsLayer) return;
+  const wanted = new Map((Array.isArray(props) ? props : []).map((prop) => [`${prop.id}:${prop.file}`, prop]));
+  for (const element of [...propsLayer.children]) {
+    if (!wanted.has(element.dataset.key)) element.remove();
+  }
+  for (const [key, prop] of wanted) {
+    let element = [...propsLayer.children].find((child) => child.dataset.key === key);
+    if (!element) {
+      element = document.createElement('img');
+      element.alt = '';
+      element.draggable = false;
+      element.dataset.key = key;
+      element.addEventListener('load', () => element.classList.add('visible'));
+      element.addEventListener('error', () => element.remove());
+      element.src = clipUrl(prop.file);
+      propsLayer.append(element);
+    }
+    Object.assign(element.style, propStyle(prop));
+  }
+}
+
 window.alba.onState((message) => {
   if (message.type === 'hello') return;
   if (message.type === 'state') {
     pet.classList.toggle('asleep', Boolean(message.asleep));
     renderClip(message.clip);
+    renderProps(message.asleep ? [] : message.props);
   }
-  if (message.type === 'say') showBubble(message.text);
+  if (message.type === 'say') showBubble(message.text, message.durationMs);
 });
 window.alba.onConnection(({ connected: value }) => {
   connected = Boolean(value);

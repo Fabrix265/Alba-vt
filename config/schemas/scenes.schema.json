@@ -28,6 +28,7 @@
             "type": "object",
             "additionalProperties": { "type": "number" }
           },
+          "sound": { "type": "string", "minLength": 1 },
           "lipSync": { "type": "boolean" },
           "endsActivity": { "type": "boolean" },
           "description": { "type": "string" }

@@ -6,13 +6,13 @@ import { createActivity } from './core/activity.mjs';
 import { createPhrasebook } from './core/phrases.mjs';
 import { createSpeechQueue } from './core/speech-queue.mjs';
 
-// Si opencode responde algo muy largo, Alba dice hasta este numero de
-// caracteres por turno y luego avisa que el resto esta en opencode.
+// Si el agente responde algo muy largo, Alba dice hasta este numero de
+// caracteres por turno y luego avisa que el resto esta escrito en la terminal.
 const DEFAULT_RESPONSE_MAX_CHARS = 900;
-const LONG_RESPONSE_FALLBACK = 'El resto te lo dejé escrito en opencode.';
+const LONG_RESPONSE_FALLBACK = 'El resto te lo dejé escrito en la terminal.';
 
 // Orchestration shared by HTTP and the demo. Client identities do not affect behavior.
-export function createApp({ config: initial, adapter, processControl, now = Date.now, random = Math.random, timers = {} }) {
+export function createApp({ config: initial, adapter, processControl, voice = null, sounds = null, now = Date.now, random = Math.random, timers = {} }) {
   let config = initial;
   let rules = createRulesEngine({ rules: config.rules, now });
   const director = createDirector({ scenes: config.scenes, persona: config.persona, now });
@@ -20,19 +20,29 @@ export function createApp({ config: initial, adapter, processControl, now = Date
   const activity = createActivity({ now });
   const phrasebook = createPhrasebook({ config: config.phrases, random, now });
   let lastEffective = null;
+  let lastSoundScene = null;
   let wasAsleep = false;
   let deferred = null;
   let turnChars = 0;
   let limitNoticed = false;
 
   // Todo lo que dice Alba pasa por esta cola, a ritmo de lectura.
-  const voice = createSpeechQueue({
+  const queue = createSpeechQueue({
     setTimer: timers.setTimer, clearTimer: timers.clearTimer,
-    onSay(text) {
-      adapter.speak({ text });
+    // Con voz, cada frase se sintetiza al encolarla para no esperar al decirla.
+    prepare: voice ? (text) => voice.synthesize(text) : null,
+    onSay(text, audio) {
+      adapter.speak({ text, audio: audio ? { mime: audio.mime, durationMs: audio.speechMs ?? audio.durationMs } : undefined });
       phrasebook.noteSpoken();
-      // En answering la boca ya se mueve en bucle; si no, lip-sync de la frase.
-      if (!speech.isLooping() && !director.getState().asleep) speech.speak({ text });
+      if (director.getState().asleep) return;
+      if (audio) {
+        void voice.play(audio);
+        // La boca sigue el volumen real del audio (corta el bucle de answering).
+        speech.speak({ text, audio });
+        return;
+      }
+      // Sin voz: en answering la boca ya se mueve en bucle; si no, lip-sync de la frase.
+      if (!speech.isLooping()) speech.speak({ text });
     },
     // Termino de hablar: ahora si vuelve a reposo si opencode ya habia terminado.
     onDone() {
@@ -44,7 +54,8 @@ export function createApp({ config: initial, adapter, processControl, now = Date
   });
 
   function newTurn() {
-    voice.clear();
+    queue.clear();
+    voice?.stop();
     deferred = null;
     turnChars = 0;
     limitNoticed = false;
@@ -60,9 +71,9 @@ export function createApp({ config: initial, adapter, processControl, now = Date
     wasAsleep = state.asleep;
     if (key === 'sleep') newTurn();
     // Mientras dice la respuesta de opencode, sus frases propias esperan.
-    if (!key || speech.isLooping() || voice.busy) return;
+    if (!key || speech.isLooping() || queue.busy) return;
     const line = phrasebook.pick(key);
-    if (line) voice.enqueue(line);
+    if (line) queue.enqueue(line);
   }
 
   // Frase de la respuesta del agente (o de avatar_say).
@@ -74,11 +85,11 @@ export function createApp({ config: initial, adapter, processControl, now = Date
     if (limit > 0 && turnChars > limit) {
       if (!limitNoticed) {
         limitNoticed = true;
-        voice.enqueue(phrasebook.pick('long_response', now(), { force: true }) ?? LONG_RESPONSE_FALLBACK);
+        queue.enqueue(phrasebook.pick('long_response', now(), { force: true }) ?? LONG_RESPONSE_FALLBACK);
       }
       return { queued: false, reason: 'response-limit' };
     }
-    voice.enqueue(clean);
+    queue.enqueue(clean);
     return { queued: true };
   }
 
@@ -89,6 +100,12 @@ export function createApp({ config: initial, adapter, processControl, now = Date
     const scene = config.scenes?.scenes?.[state.effective];
     if (scene?.lipSync && !state.asleep) speech.loop();
     else speech.stopLoop();
+    // Sonido de la escena, una vez al entrar (incluido el de dormirse).
+    if (state.effective !== lastSoundScene) {
+      const first = lastSoundScene === null;
+      lastSoundScene = state.effective;
+      if (!first && scene?.sound) void sounds?.play(scene.sound, config.assets);
+    }
     sayPhrase(state);
   };
   director.onChange(applyState);
@@ -104,6 +121,10 @@ export function createApp({ config: initial, adapter, processControl, now = Date
       limits: config.persona.limits, adapter: { name: adapter.name,
         ...(adapter.getStatus?.() ?? { connected: adapter.connected, capabilities: adapter.capabilities }) },
       processControl: processControl?.status ?? { canClose: false, canLaunch: false },
+      voice: voice?.status() ?? { engine: null, available: false, muted: false, reason: 'sin voz en este modo' },
+      sounds: sounds?.status() ?? { enabled: false, volume: 0 },
+      rules: rules.rules.map(({ id, intent, enabled, when }) => ({ id, intent, enabled: enabled !== false,
+        on: [when?.type ?? []].flat() })),
       events: activity.snapshot() };
   }
   function handleEvent(raw) {
@@ -114,7 +135,7 @@ export function createApp({ config: initial, adapter, processControl, now = Date
       if (asleep) return { event, ignored: true, reason: 'asleep', decision: null };
       if (event.type === 'say') {
         const spoken = sayResponse(event.text);
-        return { event, decision: null, speech: { queued: spoken.queued, pending: voice.pending },
+        return { event, decision: null, speech: { queued: spoken.queued, pending: queue.pending },
           ...(spoken.reason ? { ignored: true, reason: spoken.reason } : {}) };
       }
       // Mensaje nuevo: lo que quedaba por decir del turno anterior ya no vale.
@@ -123,7 +144,7 @@ export function createApp({ config: initial, adapter, processControl, now = Date
       // Automatic rules can pause Alba, but cannot authorize process operations.
       if (decision?.intent === 'deep_sleep') return { event, decision, ignored: true, reason: 'confirmation-required' };
       // opencode termino pero Alba sigue hablando: vuelve a reposo al terminar la frase.
-      if (decision && event.type === 'session.idle' && voice.busy) {
+      if (decision && event.type === 'session.idle' && queue.busy) {
         deferred = { intent: decision.intent, props: decision.args?.props };
         return { event, decision, deferred: true };
       }
@@ -176,6 +197,9 @@ export function createApp({ config: initial, adapter, processControl, now = Date
       director.updateConfig({ scenes: next.scenes, persona: next.persona });
       if (JSON.stringify(director.getState()) === before) applyState(director.getState());
     },
-    stop: () => { voice.clear(); speech.stop(); }
+    stop: () => { queue.clear(); voice?.stop(); speech.stop(); },
+    voiceStatus: () => voice?.status() ?? { engine: null, available: false, muted: false, reason: 'sin voz en este modo' },
+    setVoiceMuted: (value) => voice?.setMuted(value) ?? null,
+    setSoundsEnabled: (value) => sounds?.setEnabled(value) ?? null
   };
 }

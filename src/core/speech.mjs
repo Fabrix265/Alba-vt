@@ -1,5 +1,14 @@
 export function buildLipSync({ text = '', audio = null, minMs = 600, maxMs = 6000, stepMs = 80, charMs = 55 } = {}) {
-  const raw = Math.round(String(text).length * charMs);
+  // Con audio real: la boca sigue el volumen (envelope) durante lo que dura.
+  if (audio?.envelope?.length) {
+    const frames = audio.envelope.map(({ at, value }) => ({ at, value }));
+    const durationMs = audio.durationMs ?? frames.at(-1).at;
+    if (frames.at(-1).value !== 0) frames.push({ at: durationMs, value: 0 });
+    return { durationMs, frames, synthetic: false };
+  }
+  // Audio sin envolvente (MP3): boca sintetica, pero con la duracion real.
+  if (audio?.durationMs) maxMs = Math.max(maxMs, audio.durationMs);
+  const raw = audio?.durationMs ?? Math.round(String(text).length * charMs);
   const durationMs = Math.min(maxMs, Math.max(minMs, raw || minMs));
   let seed = 2166136261;
   for (const char of String(text)) {

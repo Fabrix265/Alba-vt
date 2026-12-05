@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    env:
+      # El bridge y doctor exigen un token; en CI basta uno de prueba.
+      ALBA_TOKEN: ci-token
+      ALBA_ADAPTER: fake
+      ALBA_VOICE: 'off'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Electron es opcional: las pruebas usan el adapter fake y no abren ventanas.
+      - run: npm ci --omit=optional
+      - run: npm test
+      - name: Demo sin VTS
+        run: npm run demo -- --fake
+      - name: Doctor en modo fake
+        run: npm run doctor
+      - name: Instalador sin preguntas ni cambios globales
+        run: node scripts/setup.mjs --yes --skip-install --mode fake

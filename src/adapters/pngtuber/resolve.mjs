@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { findAssetFile } from '../../core/paths.mjs';
-import { clipKind, supportedClipExtensions } from './formats.mjs';
+import { clipKind, supportedClipExtensions, supportedPropExtensions } from './formats.mjs';
 
 export const MAX_CLIP_BYTES = 30 * 1024 * 1024;
 
@@ -60,4 +60,27 @@ export function selectClip({ state, context = {}, rootDir, talking = false } = {
     if (clip) return { scene: sceneName, requestedId, clip, missing: index > 0 ? requestedId : null, reason: null };
   }
   return { scene: sceneName, requestedId, clip: null, missing: requestedId, reason: 'missing' };
+}
+
+const clampUnit = (value, fallback) => (Number.isFinite(value) ? Math.min(1, Math.max(-1, value)) : fallback);
+
+// Props de la escena para el overlay de la ventana: imagenes de assets/ con su
+// posicion (x, y de -1 a 1, como en VTS: -1 izquierda/abajo) y tamano (fraccion
+// del ancho de la ventana). Los que faltan simplemente no aparecen.
+export function resolveProps(ids = [], { assets = {}, rootDir } = {}) {
+  if (!rootDir || !Array.isArray(ids)) return [];
+  const props = [];
+  for (const id of ids) {
+    const resource = Object.hasOwn(assets, id) ? assets[id] : null;
+    if (resource?.type !== 'item' || typeof resource.file !== 'string') continue;
+    const found = findAssetFile(rootDir, resource.file, supportedPropExtensions());
+    if (!found.path || clipKind(found.path) !== 'image') continue;
+    try { if (!fs.statSync(found.path).isFile() || fs.statSync(found.path).size > MAX_CLIP_BYTES) continue; } catch { continue; }
+    props.push({
+      id, file: found.file,
+      x: clampUnit(resource.position?.x, 0), y: clampUnit(resource.position?.y, 0),
+      size: Number.isFinite(resource.size) && resource.size > 0 ? Math.min(2, resource.size) : 0.3
+    });
+  }
+  return props;
 }

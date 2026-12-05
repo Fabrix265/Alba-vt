@@ -1,9 +1,11 @@
 # Secretos
 .env
 
-# Instrucciones locales del agente
+# Instrucciones locales del agente y skills (openskills); nunca se suben
 AGENTS.md
 agent.md
+.agent/
+.claude/settings.local.json
 
 # Dependencias
 node_modules/

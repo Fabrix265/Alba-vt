@@ -1,4 +1,4 @@
-# Añadir un recurso (clips y props)
+# Añadir un recurso (clips, props y sonidos)
 
 Un **recurso** es un archivo de arte que Alba muestra: un clip PNGTuber o un
 prop de VTube Studio. Todos siguen las mismas reglas:
@@ -48,9 +48,10 @@ Luego asígnalo a una escena con `clip` / `talkingClip` en `config/scenes.json`
 (o dale al clip el mismo id que la escena). El paso a paso está en
 [Crea tus propias cosas](customize.md#modo-pngtuber-un-clip).
 
-## Props (solo VTuber)
+## Props
 
-Objetos que aparecen junto al modelo en VTube Studio (teclado, taza…).
+Objetos que aparecen junto a Alba (teclado, taza…): en VTuber como items de
+VTube Studio y en PNGTuber dibujados encima del clip, dentro de la ventana.
 
 ```json
 "keyboard": {
@@ -78,7 +79,21 @@ Para que aparezca:
   `VTS_REQUEST_ITEM_PERMISSION=true` en `.env`, reinicia el bridge y acepta el
   popup. Después puedes volver a `false`.
 
-En modo PNGTuber los props se ignoran (doctor los marca «no aplica al adapter»).
+En modo PNGTuber no hace falta ningún permiso: el prop se dibuja dentro de la
+ventana. `position` es relativa a la ventana (0,0 = centro; -1 = izquierda o
+abajo) y `size` es la fracción de su ancho (0.3 = 30 %). Admite `.png`, `.gif`,
+`.apng` y `.webp`; al dormir, los props se ocultan.
+
+## Sonidos
+
+Un efecto que suena al entrar en una escena, en cualquier modo:
+
+```json
+"tada": { "type": "sound", "file": "assets/sounds/tada.mp3", "volume": 0.6 }
+```
+
+y en la escena `"sound": "tada"`. Formatos: `.wav`, `.mp3`, `.ogg`, `.flac`.
+Detalles en [Crea tus propias cosas → Sonidos](customize.md#sonidos).
 
 ## Comprobar
 

@@ -17,7 +17,8 @@ npm run alba -- lights out
 sirve para comprobar que opencode esta conectado ([guia](../../docs/opencode.md)).
 
 Tambien funciona `node clients/cli/alba.mjs <frase>`. El bin `alba` esta declarado
-en package.json; la instalacion global con `npm link` requiere aprobacion aparte.
+en package.json; para instalarlo globalmente usa `npm run setup -- --cli`
+(ejecuta `npm link`; se deshace con `npm unlink -g alba-vt`).
 No hace falta instalarlo para usar los comandos locales.
 
 El bridge resuelve las frases usando la ultima version valida de commands.json.

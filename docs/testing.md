@@ -15,6 +15,9 @@ npm test
 
 **Deberías ver** al final `fail 0`. No abren VTube Studio ni ventanas: usan un
 avatar falso y un VTS simulado. Ejecútalas siempre después de tocar código.
+En GitHub, la CI (`.github/workflows/ci.yml`) las corre en Windows, macOS y
+Linux junto con la demo, `doctor` en modo fake y el instalador sin cambios
+globales.
 
 ## 1. Diagnóstico
 
@@ -81,12 +84,44 @@ Requisito: `ALBA_ADAPTER=vtuber` en `.env`, VTube Studio abierto con un modelo y
 | 11 | Vuelve a abrir VTS | Alba reconecta sola y recupera la escena | Reintenta cada 0,5–30 s |
 | 12 | Quita un PNG de `assets/props/` y `npm run alba -- focus` | Alba programa igual, sin el teclado, con un aviso | — |
 
-## 4. Conexión con opencode
+## 3C. Voz
 
-Sigue [Conectar opencode → Comprobación paso a paso](opencode.md#comprobación-paso-a-paso).
-Lo esencial: con `npm start` arrancado, abre opencode **desde la carpeta de
-Alba**, pídele algo y ejecuta `npm run alba -- status`: debe aparecer una línea
-`opencode`.
+| # | Ejecuta | Deberías ver / oír | Si no |
+|---|---|---|---|
+| 1 | `npm run doctor` | `Voz: Edge…` o `Voz: Windows…` en `[OK]` | `[AVISO] Sin voz`: sigue [Voz de Alba](voice.md) |
+| 2 | `npm start` | La terminal dice `voz: edge-tts (…)` o `voz: sapi (…)` | — |
+| 3 | `npm run alba -- hello` | Dice una frase en voz alta (si toca: las frases propias tienen probabilidad) | Repite o usa `avatar_say` |
+| 4 | Pide algo a opencode | Dice la respuesta frase por frase y vuelve a reposo al terminar | `ALBA_SPEAK_RESPONSES=true` |
+| 5 | Panel → Silenciar voz | Deja de sonar; el globo sigue | — |
+
+## 3D. Panel
+
+| # | Ejecuta | Deberías ver | Si no |
+|---|---|---|---|
+| 1 | `npm run panel` | Ventana «Alba · Panel» con punto verde | Rojo: arranca `npm start` |
+| 2 | Pulsa `pensar` | La escena cambia a pensando | — |
+| 3 | Ajustes → Globo → Cómic → Guardar y reiniciar | Confirma; Alba se desconecta 1–2 s y vuelve con globo cómic | Si arrancaste con `npm run bridge`, reinicia a mano |
+| 4 | Diagnóstico → Ejecutar doctor | Lista de comprobaciones | — |
+| 5 | `npm run panel:terminal` | Panel en la terminal; `q` sale | — |
+| 6 | Escenas → **Probar** en `celebrate` | Alba celebra y la tarjeta queda resaltada | Sin miniatura: falta el clip (lo dice la tarjeta) |
+| 7 | Reacciones automáticas → desmarca `pensando` | En `config/rules.json` aparece `"enabled": false`; Alba ya no piensa con `reasoning` | — |
+| 8 | Pulsa `Ctrl+Alt+D` desde otra aplicación | Alba se duerme; otra vez y despierta | Otro programa usa el atajo: cambia `ALBA_SLEEP_SHORTCUT` |
+| 9 | Con un sonido en una escena (ver [Sonidos](customize.md#sonidos)), pruébala | Suena una vez | `doctor` lista el sonido como ausente |
+
+## 4. Conexión con opencode y Claude Code
+
+Sigue [Conectar opencode → Comprobación paso a paso](opencode.md#comprobación-paso-a-paso)
+y [Conectar Claude Code → Comprobación](claude-code.md#comprobación).
+Lo esencial: con `npm start` arrancado, abre el agente **desde la carpeta de
+Alba** (o en cualquiera, si lo conectaste con `npm run setup`), pídele algo y
+ejecuta `npm run alba -- status`: debe aparecer una línea `opencode` o
+`claude-code`.
+
+## 4B. Paquetes de avatar
+
+1. `npm run avatar -- pack ..\prueba-avatar --id prueba --name Prueba --author Yo --license CC0-1.0`
+2. `npm run avatar -- install ..\prueba-avatar --use` → `npm run avatar -- list` muestra `* prueba`.
+3. Para volver: copia los JSON de `assets/avatars/.backup/<fecha>/` a `config/`.
 
 ## 5. Tus propias expresiones
 

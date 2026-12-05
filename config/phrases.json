@@ -8,7 +8,7 @@
   },
   "phrases": {
     "thinking": {
-      "description": "Cuando opencode recibe un mensaje o piensa entre pasos",
+      "description": "Cuando el agente recibe un mensaje o piensa entre pasos",
       "chance": 0.45,
       "lines": [
         "Mmm, déjame verlo con calma…",
@@ -36,7 +36,7 @@
       ]
     },
     "reading": {
-      "description": "Cuando opencode lee archivos o busca",
+      "description": "Cuando el agente lee archivos o busca",
       "chance": 0.3,
       "lines": [
         "Leyendo con lupa…",
@@ -60,7 +60,7 @@
       ]
     },
     "coding": {
-      "description": "Cuando opencode escribe archivos o ejecuta comandos",
+      "description": "Cuando el agente escribe archivos o ejecuta comandos",
       "chance": 0.35,
       "lines": [
         "¡Manos a la obra!",
@@ -86,7 +86,7 @@
       ]
     },
     "celebrate": {
-      "description": "Cuando opencode termina su trabajo",
+      "description": "Cuando el agente termina su trabajo",
       "chance": 0.9,
       "lines": [
         "¡Listo! Quedó genial.",
@@ -200,14 +200,14 @@
       ]
     },
     "long_response": {
-      "description": "Cuando la respuesta de opencode supera responseMaxChars; se dice siempre",
+      "description": "Cuando la respuesta del agente supera responseMaxChars; se dice siempre",
       "lines": [
-        "Uf, hay mucho más; el resto te lo dejé en opencode.",
+        "Uf, hay mucho más; el resto te lo dejé en la terminal.",
         "Esto sigue largo… lo demás está escrito en la terminal.",
-        "Te resumo hasta aquí; el detalle completo está en opencode.",
-        "Me quedo sin aire… lee el resto en opencode, ¿sí?",
-        "Hay más, pero mejor léelo con calma en opencode.",
-        "Lo que falta está en opencode, con todos los detalles.",
+        "Te resumo hasta aquí; el detalle completo está escrito.",
+        "Me quedo sin aire… lee el resto en la terminal, ¿sí?",
+        "Hay más, pero mejor léelo con calma en pantalla.",
+        "Lo que falta está en la terminal, con todos los detalles.",
         "Hasta aquí te lo cuento yo; sigue leyendo en la terminal."
       ]
     },

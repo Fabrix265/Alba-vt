@@ -4,7 +4,7 @@
 
 Alba es un personaje 2D que reacciona en tiempo real a lo que hace tu agente: piensa cuando el agente piensa, lee cuando lee, se pone a teclear cuando programa, dice la respuesta del agente en su globo, se enoja o se pone triste cuando hay errores, y se va a dormir cuando se lo pides. Puede ser un modelo Live2D en [VTube Studio](https://denchisoft.com/) o una ventana PNGTuber transparente en tu escritorio. No es un chatbot aparte: es la cara del agente que ya usas.
 
-> **Estado:** Fase 0 cerrada y modo PNGTuber terminado. Incluye bridge, adapter VTube Studio, adapter PNGTuber con ventana Electron, doctor por modo, plugin de opencode, CLI, HTTP, MCP por stdio sin SDK y demo. Todavía sin voz ni instalador (ver [Roadmap](#roadmap)). ¿Primera vez? Empieza por [Primeros pasos](docs/getting-started.md). Proyecto no oficial: no está afiliado a VTube Studio, Live2D, opencode ni Anthropic.
+> **Estado:** Fase 0, modo PNGTuber, voz (Fase 2) y panel de control terminados. Incluye bridge, adapters VTube Studio y PNGTuber, doctor por modo, clientes para opencode y Claude Code, CLI, HTTP, MCP por stdio sin SDK, demo, instalador de un comando y paquetes de avatar compartibles (ver [Roadmap](#roadmap)). ¿Primera vez? Empieza por [Primeros pasos](docs/getting-started.md). Proyecto no oficial: no está afiliado a VTube Studio, Live2D, opencode ni Anthropic.
 
 ## Qué hace
 
@@ -14,7 +14,9 @@ Alba es un personaje 2D que reacciona en tiempo real a lo que hace tu agente: pi
 - **Dormir y despertar.** `sleep` la pausa; `deep_sleep` puede cerrar VTube Studio si habilitas el control de procesos y confirmas esa operación. Por defecto se degrada a `sleep`.
 - **Todo es configuración.** Comportamientos, comandos, props, clips y modelos se agregan editando JSON, con recarga en caliente. No hay que tocar código.
 - **Cambia de avatar.** Cada modelo Live2D tiene sus propios *bindings*; si le falta una expresión, Alba degrada con parámetros estándar en vez de romperse. En PNGTuber, cada escena elige un clip.
-- **Agnóstico al agente.** El núcleo no sabe quién le habla. Hoy: opencode. Pensado para Claude Code, Codex y cualquier cosa que pueda hacer un POST.
+- **Agnóstico al agente.** El núcleo no sabe quién le habla. Hoy: opencode y Claude Code, en esta carpeta o en cualquier proyecto. Cualquier cosa que pueda hacer un POST también sirve.
+- **Sonidos, props y atajo para dormir.** Cada escena puede sonar al empezar y mostrar objetos (también en la ventana PNGTuber); `Ctrl+Alt+D` la duerme o despierta desde cualquier programa.
+- **Avatares para compartir.** Empaqueta tu arte con autor y licencia y otra persona lo instala con un comando.
 
 ## Cómo funciona
 
@@ -44,7 +46,10 @@ Alba es un personaje 2D que reacciona en tiempo real a lo que hace tu agente: pi
 | Ponerla en marcha desde cero | [Primeros pasos](docs/getting-started.md) |
 | Usar el modo PNGTuber | [Modo PNGTuber](docs/pngtuber.md) |
 | Usar el modo VTuber | [Adapter de VTube Studio](docs/vts-adapter.md) |
+| Instalarla en un paso | [Primeros pasos → Instalación rápida](docs/getting-started.md) |
 | Saber si está conectada a opencode | [Conectar opencode](docs/opencode.md) |
+| Usarla con Claude Code | [Conectar Claude Code](docs/claude-code.md) |
+| Compartir o instalar un avatar | [Paquetes de avatar](docs/avatar-packages.md) |
 | Crear expresiones, reacciones, comandos y frases propias | [Crea tus propias cosas](docs/customize.md) |
 | Conectar otro modelo Live2D | [Añadir un modelo](docs/adding-a-model.md) |
 | Añadir clips o props | [Añadir un recurso](docs/adding-an-asset.md) |
@@ -53,13 +58,15 @@ Alba es un personaje 2D que reacciona en tiempo real a lo que hace tu agente: pi
 | Probar que todo funciona | [Cómo probar Alba](docs/testing.md) |
 | Consultar todos los campos de config | [Referencia de configuración](docs/config-reference.md) |
 | Ver la demo | [Demo](docs/demo.md) |
-| Ideas en diseño | [Panel de control](docs/ideas/panel.md) |
+| Darle voz | [Voz de Alba](docs/voice.md) |
+| Manejarla sin comandos | [Panel de control](docs/panel.md) |
 | Notas de etapas anteriores | [Historial](docs/history/README.md) |
 
 ## Requisitos
 
 - Node.js 24 o superior
-- Un agente compatible (opencode por ahora) o cualquier cliente HTTP
+- Un agente compatible (opencode o Claude Code) o cualquier cliente HTTP
+- Windows, macOS o Linux (la voz de Windows y VTube Studio dependen de cada sistema; ver [Voz](docs/voice.md))
 - **Modo VTuber:** [VTube Studio](https://store.steampowered.com/app/1325860/VTube_Studio/) instalado, con un modelo cargado
 - **Modo PNGTuber:** clips propios en `assets/pngtuber/` y Electron (se instala como dependencia opcional con `npm install`)
 - Opcional en VTuber: imágenes PNG para los props (teclado, taza…)
@@ -67,13 +74,23 @@ Alba es un personaje 2D que reacciona en tiempo real a lo que hace tu agente: pi
 ## Instalación
 
 ```bash
-git clone <url-del-repo> alba-vt
+git clone https://github.com/Fabrix265/Alba-vt.git alba-vt
 cd alba-vt
+npm run setup
+```
+
+`npm run setup` instala las dependencias, crea `.env` con un `ALBA_TOKEN` aleatorio, te pregunta el modo (PNGTuber o VTuber), revisa la voz y, **solo si dices que sí**, conecta Alba con opencode y Claude Code en cualquier carpeta y deja el comando `alba` en tu terminal. Sin preguntas: `npm run setup -- --mode pngtuber --claude --yes`. Para deshacer lo que instaló fuera de la carpeta: `npm run setup -- --uninstall`. Todas las opciones: `npm run setup -- --help`.
+
+<details>
+<summary>Instalación manual</summary>
+
+```bash
 npm install
 cp .env.example .env      # en Windows (cmd): copy .env.example .env
 ```
 
 Abre `.env` y escribe una clave larga e inventada en `ALBA_TOKEN` (los clientes la usan para hablar con el bridge). [Primeros pasos](docs/getting-started.md) muestra cómo generarla.
+</details>
 
 ### 1. Elegir modo
 
@@ -102,7 +119,8 @@ La primera vez, VTube Studio mostrará un popup pidiendo aprobar el plugin: acé
 ### 4. Arrancar
 
 ```bash
-npm start      # arranca el bridge (y la ventana si ALBA_ADAPTER=pngtuber)
+npm start      # arranca el bridge (y la ventana si ALBA_ADAPTER=pngtuber); se reinicia solo desde el panel
+npm run panel  # panel de control (npm run panel:terminal para la versión de terminal)
 npm run pet    # abre solo la ventana PNGTuber
 npm run demo   # en otra terminal: idle → thinking → coding → answering → idle
 npm run demo -- --fake   # sin bridge, VTS ni conexiones; reloj acelerado
@@ -125,9 +143,14 @@ La [demo](docs/demo.md) envía eventos, respeta los tiempos del director y funci
 | `ALBA_PET_TOKEN` | Token del WebSocket del pet; si está vacío usa `ALBA_TOKEN` | vacío |
 | `ALBA_PET_WINDOW` | Tamaño fijo de la ventana PNGTuber (`anchoxalto`); vacío = se ajusta al clip y recuerda el tamaño arrastrado | vacío |
 | `ALBA_PET_TRANSITION_MS` | Fundido entre clips PNGTuber en ms (`0` = corte seco) | `250` |
-| `ALBA_SPEAK_RESPONSES` | `true` = Alba dice la respuesta de opencode frase a frase (solo viaja al bridge local) | `true` |
+| `ALBA_SPEAK_RESPONSES` | `true` = Alba dice la respuesta del agente frase a frase (solo viaja al bridge local) | `true` |
 | `ALBA_PET_BUBBLE` | Estilo del globo PNGTuber: `terminal`, `comic`, `subtitulo` o `tarjeta` | `terminal` |
+| `ALBA_VOICE` | Voz: `auto`, `edge-tts`, `sapi` u `off` ([guía](docs/voice.md)) | `auto` |
+| `ALBA_VOICE_LANG` / `ALBA_VOICE_NAME` | Idioma y nombre de la voz | `es` / vacío |
+| `ALBA_VOICE_RATE` / `ALBA_VOICE_VOLUME` | Velocidad (-10 a 10) y volumen (0 a 100) | `0` / `90` |
 | `ALBA_LOG_EVENTS` | `true` = la terminal del bridge muestra evento → regla → escena | `false` |
+| `ALBA_SOUNDS` / `ALBA_SOUND_VOLUME` | Efectos de sonido de las escenas y su volumen (0 a 100) | `true` / `70` |
+| `ALBA_SLEEP_SHORTCUT` | Atajo global para dormir/despertar (ventana PNGTuber o panel abiertos); vacío = sin atajo | `Control+Alt+D` |
 | `ALBA_BRIDGE_PORT` | Puerto del bridge (solo loopback) | `8790` |
 | `ALBA_TOKEN` | Token que deben enviar los clientes en `X-Alba-Token` | generado por ti |
 | `VTS_PROCESS_CONTROL` | Habilitar cierre/lanzamiento, siempre con confirmación por operación | `false` |
@@ -142,9 +165,9 @@ Si un JSON queda inválido, se conserva la última configuración válida y se r
 |---|---|
 | `persona.json` | Nombre y carácter de Alba, umbrales de "tranquilidad" |
 | `scenes.json` | Escenas: qué intención activa qué expresión, movimiento, props y clips |
-| `rules.json` | Reglas evento → intención, con cooldown, debounce, contadores y condiciones `when.state` |
+| `rules.json` | Reglas evento → intención, con cooldown, debounce, contadores y condiciones `when.state`; `"enabled": false` apaga una |
 | `bindings.json` | Mapa intención → hotkeys/parámetros, **por modelo** (con entrada `default`) |
-| `assets.json` | Registro de recursos por id: PNG de props (`item`) y clips PNGTuber (`clip`) |
+| `assets.json` | Registro de recursos por id: props (`item`), clips PNGTuber (`clip`) y sonidos (`sound`) |
 | `commands.json` | Comandos del CLI `alba`: frase → intención |
 | `phrases.json` | Frases propias de Alba por escena (sin repetirse, con pausas) |
 | `schemas/` | JSON Schemas para validar y autocompletar los archivos anteriores |
@@ -174,12 +197,13 @@ alba leer          # reading: como cuando el agente lee archivos
 alba reset         # Remove Expressions; respeta sleep y las duraciones mínimas
 alba list          # muestra todos los comandos disponibles
 alba status        # modo, escena y qué agentes enviaron eventos (¿está conectada?)
+alba panel         # panel de control en la terminal
 alba hotkeys       # nombre e ID de los hotkeys del modelo cargado (solo vtuber)
 ```
 
 Los comandos funcionan igual en ambos modos: el bridge traduce la intención al clip o al hotkey que corresponda. `alba hotkeys` solo aplica a `vtuber`; en PNGTuber los clips se asignan en `config/scenes.json`.
 
-Los nombres son tuyos: edita `config/commands.json` y listo. Sin instalación global, usa `npm run alba -- good night` o `node clients/cli/alba.mjs good night`; sustituye la frase por cualquiera de la tabla. Para tener `alba` globalmente, `npm link` requiere aprobación aparte porque modifica el entorno fuera del proyecto. Consulta [`clients/cli/README.md`](clients/cli/README.md).
+Los nombres son tuyos: edita `config/commands.json` y listo. Sin instalación global, usa `npm run alba -- good night` o `node clients/cli/alba.mjs good night`; sustituye la frase por cualquiera de la tabla. Para tener `alba` globalmente usa `npm run setup -- --cli` (ejecuta `npm link`, que modifica el entorno fuera del proyecto). Consulta [`clients/cli/README.md`](clients/cli/README.md).
 
 El [catálogo completo y la guía para añadir comandos](docs/adding-a-command.md) explican cómo crear alias, elegir un hotkey y configurar la duración. Las escenas temporales vuelven a la actividad anterior; para que terminen en idle y limpien la expresión, comienza con `alba ring ring`. `reset` limpia expresiones; `ring ring` además cancela actividades y props y despierta a Alba.
 
@@ -195,11 +219,12 @@ El control de procesos está desactivado por defecto. Para habilitarlo configura
 
 ### Conectar tu agente
 
-El proyecto incluye el cargador local `.opencode/plugins/alba.js` y `opencode.json` para el servidor MCP. Se activan al iniciar opencode **desde la raíz de este proyecto**; no hace falta instalar paquetes globales. Reinicia el bridge después de actualizar código; los JSON sí se recargan en caliente.
+El proyecto trae lo necesario para **opencode** (`.opencode/plugins/alba.js` y `opencode.json`) y para **Claude Code** (`.claude/settings.json` con hooks y `.mcp.json`). Funcionan al abrir el agente **desde la raíz de este proyecto**. Para que Alba reaccione en **cualquier carpeta**, ejecuta `npm run setup -- --opencode --claude` (escribe en tu configuración de usuario de cada agente y se deshace con `--uninstall`). Reinicia el bridge después de actualizar código; los JSON sí se recargan en caliente.
 
-Para comprobar que está conectado, usa opencode y ejecuta `npm run alba -- status`: debe aparecer una línea `opencode`. Paso a paso y solución de problemas en [Conectar opencode](docs/opencode.md).
+Para comprobar que está conectado, usa el agente y ejecuta `npm run alba -- status`: debe aparecer una línea `opencode` o `claude-code`. Paso a paso en [Conectar opencode](docs/opencode.md) y [Conectar Claude Code](docs/claude-code.md).
 
 - **opencode:** el [plugin](clients/opencode/README.md) reenvía `tool.execute.before/after` y `session.idle` al bridge sin argumentos ni salidas privadas.
+- **Claude Code:** los [hooks](clients/claude-code/README.md) reenvían el inicio de cada mensaje, cada herramienta, los fallos y el final de la respuesta, sin argumentos ni salidas.
 - **MCP:** el [servidor por stdio](clients/mcp/README.md) expone `avatar_status`, `avatar_say`, `avatar_scene`, `avatar_sleep` y `avatar_wake`, más `avatar_hotkey` solo en modo `vtuber`, sin dependencias nuevas. Son voluntarias: el agente solo las usa si se lo indicas. Para probarlas, sigue [Conectar opencode → MCP](docs/opencode.md#5-comprueba-el-mcp-opcional).
 - **HTTP:** cualquier cosa que haga POST. Ejemplos en [`clients/http/examples.md`](clients/http/examples.md).
 
@@ -222,6 +247,8 @@ Todo se hace editando JSON de `config/`, sin tocar código. La guía [Crea tus p
 - **Agregar un comando:** [Añadir y personalizar comandos](docs/adding-a-command.md).
 - **Agregar un prop o recurso:** [Añadir un recurso](docs/adding-an-asset.md). Si falta, se omite con un aviso por causa.
 - **Agregar un cliente nuevo:** [Añadir un cliente](docs/adding-a-client.md).
+- **Sonido al entrar en una escena:** recurso `sound` en `assets.json` + `"sound"` en la escena. Ver [Crea tus propias cosas → Sonidos](docs/customize.md#sonidos).
+- **Compartir tu avatar o instalar el de otra persona:** [Paquetes de avatar](docs/avatar-packages.md).
 
 ## Solución de problemas
 
@@ -232,7 +259,8 @@ Todo se hace editando JSON de `config/`, sin tocar código. La guía [Crea tus p
 | Una intención no hace nada | El modelo no tiene ese hotkey | Revisa `doctor` y añade el binding de ese modelo |
 | El teclado o la taza no aparecen | Falta el PNG o el permiso de items | `doctor` lista qué falta; sin ellos todo lo demás funciona |
 | Alba parpadea con cada comando | Reglas sin cooldown | Sube `cooldownMs` o `debounceMs` en `rules.json` |
-| Alba no reacciona a opencode | opencode abierto desde otra carpeta, o bridge apagado | `npm run alba -- status` y [Conectar opencode](docs/opencode.md) |
+| Alba no reacciona a opencode o Claude Code | Agente abierto desde otra carpeta sin integración global, o bridge apagado | `npm run alba -- status`, `npm run setup -- --opencode --claude` y las guías de [opencode](docs/opencode.md) y [Claude Code](docs/claude-code.md) |
+| `Ctrl+Alt+D` no hace nada | Ni la ventana PNGTuber ni el panel están abiertos, u otro programa usa ese atajo | Abre `npm run panel` o cambia `ALBA_SLEEP_SHORTCUT` |
 | VTube Studio cerrado | — | El bridge sigue vivo y registra la degradación; Alba vuelve al reabrirlo |
 | La ventana PNGTuber muestra un marcador | Falta el clip o el archivo no es compatible | Revisa `npm run doctor`, el nombre en `assets.json` y el formato |
 | La ventana PNGTuber no abre | Electron no está instalado o el puerto está ocupado | `npm install`, revisa `ALBA_PET_PORT` y ejecuta `npm run pet` |
@@ -242,13 +270,15 @@ Todo se hace editando JSON de `config/`, sin tocar código. La guía [Crea tus p
 
 ```
 config/     configuración JSON (+ schemas/)
-src/core/   bus, director de escena, reglas, config, assets, speech
-src/platform/   cerrar/lanzar VTS según el sistema operativo (configurable)
+src/core/   bus, director de escena, reglas, config, assets, speech, frases, cola de habla
+src/voice/  voz (edge-tts y voz de Windows) y efectos de sonido
+src/platform/   lo específico del sistema: cerrar/lanzar VTS, reproducir audio
 src/api/    bridge HTTP
 src/adapters/   vts/ (VTube Studio), pngtuber/ (ventana Electron) y fake/
-desktop/    ventana Electron, renderer y persistencia de posición
-clients/    opencode/ · mcp/ · http/ · cli/
-scripts/    doctor y demo
+desktop/    ventana Electron, renderer, atajo de dormir; panel/ panel de control
+clients/    opencode/ · claude-code/ · mcp/ · http/ · cli/ · panel/
+scripts/    setup, doctor, demo y avatar (paquetes de avatar)
+.github/    CI (Windows, macOS, Linux) y plantillas de issues
 test/       pruebas
 docs/       guías (history/: notas de etapas anteriores; ideas/: diseños pendientes)
 assets/     modelos, PNG y clips (ignorados por git)
@@ -268,11 +298,13 @@ El **código** es [MIT](LICENSE). El **arte no se distribuye con este repositori
 
 - ✅ **Fase 0:** núcleo, adapter de VTube Studio, doctor, integración con opencode y MCP, demo, dormir/despertar.
 - ✅ **Modo PNGTuber:** registro de adapters, clips en assets, recarga en caliente, adapter PNGTuber, ventana Electron, diagnóstico por modo, `alba status` y guías de uso. (En el historial de commits aparece como "Fase 1–3".)
-- **Fase 2 (voz):** TTS (edge-tts, con SAPI de Windows como respaldo) y lip-sync por amplitud de audio.
-- **Panel de control:** una ventana para manejar a Alba sin terminal (cambiar de modo, lanzar expresiones, ver la conexión). Diseño en [docs/ideas/panel.md](docs/ideas/panel.md).
-- **Más adelante:** overlay propio para props, recursos de sonido, atajo global para dormir, más clientes (Claude Code, Codex).
-- **Final:** instalación con un comando (incluido el plugin global de opencode para usarla en cualquier proyecto), portabilidad fuera de Windows, paquete de avatar compartible.
+- ✅ **Fase 2 (voz):** edge-tts o voz de Windows, frases a ritmo de audio y boca por volumen real. Ver [docs/voice.md](docs/voice.md).
+- ✅ **Panel de control:** de escritorio y de terminal, con cambio de modo y reinicio guiado. Ver [docs/panel.md](docs/panel.md).
+- ✅ **Claude Code:** hooks y MCP, en esta carpeta o en cualquiera.
+- ✅ **Extras:** props en la ventana PNGTuber, sonidos por escena, atajo global para dormir, vista previa de escenas y reglas activables en el panel.
+- ✅ **Usable por otros:** instalación con un comando (`npm run setup`, con integraciones globales opcionales y reversibles), reproducción de audio en macOS y Linux, CI en los tres sistemas, guía de contribución y paquetes de avatar compartibles.
+- **Más adelante:** cliente para Codex; verificación manual pendiente con VTube Studio (ver [historial](docs/history/phase-0-review.md)).
 
 ## Contribuir
 
-Aún no hay guía de contribución; llegará antes de la publicación. Mientras tanto, si encuentras un problema, abre un issue con la salida de `npm run doctor`.
+Lee la [guía de contribución](CONTRIBUTING.md). Si encuentras un problema, abre un issue con la salida de `npm run doctor` (ya oculta los tokens).

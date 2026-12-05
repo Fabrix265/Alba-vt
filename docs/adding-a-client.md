@@ -1,7 +1,10 @@
 # Añadir un cliente (otro agente u otra herramienta)
 
 Un **cliente** es cualquier cosa que le cuenta a Alba lo que pasa: hoy, el
-plugin de opencode, el servidor MCP, la CLI `alba` y cualquier `curl`. El bridge
+plugin de opencode, los hooks de Claude Code, el servidor MCP, la CLI `alba` y
+cualquier `curl`. Para un agente nuevo, el ejemplo más corto es
+[`clients/claude-code/`](../clients/claude-code/README.md): un traductor puro
+(`translate.mjs`, fácil de probar) y un punto de entrada que solo reenvía. El bridge
 no sabe ni le importa quién le habla: solo entiende **eventos canónicos**.
 
 ## La regla de oro

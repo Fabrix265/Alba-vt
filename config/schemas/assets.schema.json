@@ -18,6 +18,7 @@
         },
         "size": { "type": "number", "minimum": 0 },
         "loop": { "type": "boolean" },
+        "volume": { "type": "number", "minimum": 0, "maximum": 1 },
         "fit": { "enum": ["contain", "cover", "stretch"] },
         "options": {
           "type": "object",

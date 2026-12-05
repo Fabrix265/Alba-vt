@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' alba-clip:; media-src 'self' alba-clip:">
+  <title>Alba · Panel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot" id="dot"></span><h1>Alba</h1></div>
+    <span class="badge" id="mode">—</span>
+  </header>
+
+  <main>
+    <section class="card" id="offline" hidden>
+      <h2>Sin conexión con Alba</h2>
+      <p id="offline-reason">El bridge no responde.</p>
+      <p class="hint">Arranca <code>npm start</code> en una terminal. El panel se conecta solo.</p>
+    </section>
+
+    <section class="card" id="status-card">
+      <h2>Estado</h2>
+      <dl class="grid">
+        <dt>Alba</dt><dd id="awake">—</dd>
+        <dt>Escena</dt><dd id="scene">—</dd>
+        <dt>Avatar</dt><dd id="avatar">—</dd>
+        <dt>Voz</dt><dd id="voice">—</dd>
+      </dl>
+      <label class="switch"><input type="checkbox" id="mute"> Silenciar voz</label>
+      <label class="switch"><input type="checkbox" id="sounds"> Efectos de sonido</label>
+      <div class="row"><button id="toggle-sleep">Dormir / despertar</button></div>
+      <p class="hint" id="shortcut-hint"></p>
+    </section>
+
+    <section class="card">
+      <h2>Agentes</h2>
+      <ul id="agents" class="agents"><li class="muted">Todavía no llegó ningún evento.</li></ul>
+    </section>
+
+    <section class="card">
+      <h2>Acciones</h2>
+      <div id="actions" class="actions"></div>
+      <p class="hint" id="action-result"></p>
+    </section>
+
+    <section class="card">
+      <h2>Escenas</h2>
+      <div id="scenes" class="scenes"><p class="muted">Cargando…</p></div>
+      <div class="row"><button id="reload-scenes">Actualizar vista previa</button></div>
+      <p class="hint" id="scene-result">«Probar» pone la escena como si el agente la provocara.</p>
+    </section>
+
+    <section class="card">
+      <h2>Reacciones automáticas</h2>
+      <ul id="rules" class="rules"><li class="muted">—</li></ul>
+      <p class="hint">Apagar una reacción la marca <code>"enabled": false</code> en <code>config/rules.json</code>; se aplica al instante.</p>
+    </section>
+
+    <section class="card">
+      <h2>Ajustes</h2>
+      <div class="field"><label for="ALBA_ADAPTER">Modo</label><select id="ALBA_ADAPTER" data-setting></select></div>
+      <div class="field"><label for="ALBA_VOICE">Voz</label><select id="ALBA_VOICE" data-setting></select></div>
+      <div class="field"><label for="ALBA_SPEAK_RESPONSES">Decir respuestas</label><select id="ALBA_SPEAK_RESPONSES" data-setting></select></div>
+      <div class="field"><label for="ALBA_PET_BUBBLE">Globo</label><select id="ALBA_PET_BUBBLE" data-setting></select></div>
+      <div class="field"><label for="ALBA_LOG_EVENTS">Registro de eventos</label><select id="ALBA_LOG_EVENTS" data-setting></select></div>
+      <div class="field"><label for="ALBA_SOUNDS">Sonidos al arrancar</label><select id="ALBA_SOUNDS" data-setting></select></div>
+      <button id="apply" class="primary" disabled>Guardar y reiniciar</button>
+      <p class="hint">Se guardan en <code>.env</code>. El bridge se reinicia solo (1–2 s) si lo arrancaste con <code>npm start</code>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Diagnóstico</h2>
+      <div class="row">
+        <button id="doctor">Ejecutar doctor</button>
+        <button id="open-config">Abrir config</button>
+        <button id="open-docs">Ayuda</button>
+      </div>
+      <ul id="doctor-result" class="checks"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="panel.mjs"></script>
+</body>
+</html>

@@ -63,7 +63,7 @@ export async function runCli(args, { client = createBridgeClient(), write = cons
   const yes = args.includes('--yes');
   const phrase = args.filter((arg) => arg !== '--yes').join(' ').trim();
   if (!phrase || phrase === '--help' || phrase === 'help') {
-    write('Uso: alba <frase> [--yes] | alba list | alba status | alba hotkeys\nLocal: npm run alba -- <frase>\n--yes: solo cuando el usuario autoriza expresamente esta operacion.');
+    write('Uso: alba <frase> [--yes] | alba list | alba status | alba panel | alba hotkeys\nLocal: npm run alba -- <frase>\n--yes: solo cuando el usuario autoriza expresamente esta operacion.');
     return 0;
   }
   const { state } = await client.state();
@@ -115,6 +115,11 @@ export async function runCli(args, { client = createBridgeClient(), write = cons
 }
 
 if (isMain(import.meta.url)) {
-  try { process.exitCode = await runCli(process.argv.slice(2)); }
+  try {
+    if (process.argv[2] === 'panel') {
+      const { runTerminalPanel } = await import('../panel/terminal.mjs');
+      process.exitCode = await runTerminalPanel();
+    } else process.exitCode = await runCli(process.argv.slice(2));
+  }
   catch (error) { console.error(`Alba: ${error.message}`); process.exitCode = 1; }
 }

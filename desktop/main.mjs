@@ -1,10 +1,12 @@
 import { app, BrowserWindow, Menu, Tray, globalShortcut, ipcMain, nativeImage, protocol, screen } from 'electron';
-import fs from 'node:fs';
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket } from 'ws';
 import { readEnvironment } from '../src/environment.mjs';
-import { resolveAssetPath } from '../src/core/paths.mjs';
+import { createBridgeClient } from '../clients/http/client.mjs';
+import { registerSleepShortcut, sleepShortcut, toggleSleep } from './sleep-shortcut.mjs';
+import { handleClipProtocol, registerClipScheme } from './clip-protocol.mjs';
 import {
   applyResize, isOnScreen, loadWindowState, parseSize, resolveBounds, saveWindowState, scaleBounds,
   MIN_WINDOW_SIZE, SCALE_STEP
@@ -16,10 +18,6 @@ const env = readEnvironment({ rootDir: root });
 const windowFile = () => path.join(app.getPath('userData'), 'window.json');
 const INTERACTIVE_SHORTCUT = 'Control+Alt+A';
 const RESIZE_EDGES = new Set(['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']);
-const MIME = {
-  '.png': 'image/png', '.gif': 'image/gif', '.apng': 'image/apng', '.webp': 'image/webp',
-  '.webm': 'video/webm', '.mp4': 'video/mp4'
-};
 
 let window = null;
 let tray = null;
@@ -41,13 +39,19 @@ let resizeBounds = null;
 let autoFit = false;
 let userSized = false;
 let saveTimer = null;
+let sleepAccelerator = null;
 
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'alba-clip', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
-]);
+// Linux necesita esta opcion para ventanas transparentes con algunos compositores.
+if (process.platform === 'linux') app.commandLine.appendSwitch('enable-transparent-visuals');
+
+function toggleAlbaSleep() {
+  let client;
+  try { client = createBridgeClient({ env, timeoutMs: 3000 }); } catch { return; }
+  toggleSleep(client).catch(() => { /* bridge caido: el punto rojo ya lo indica */ });
+}
 
 // Solo se sirven archivos de assets/, igual que valida el adapter.
-const rootFile = (relative) => resolveAssetPath(root, relative);
+registerClipScheme(protocol);
 const FORWARDED = new Set(['hello', 'state', 'say']);
 
 function send(channel, value) {
@@ -177,11 +181,21 @@ function scheduleSave() {
   saveTimer = setTimeout(() => { saveTimer = null; saveBounds(); }, 250);
 }
 
+// Abre el panel de control (otro proceso de Electron, con su propia ventana).
+function openPanel() {
+  const child = spawn(process.execPath, [path.join(dirname, 'panel', 'main.mjs')], {
+    cwd: root, detached: true, stdio: 'ignore', env: { ...process.env, ALBA_ROOT: root }
+  });
+  child.unref();
+}
+
 function rebuildMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Modo interaccion', type: 'checkbox', checked: interactive, click: () => setInteractive(!interactive) },
     { label: 'Mostrar a Alba', click: () => { window?.show(); window?.focus(); } },
+    { label: 'Abrir panel de control', click: openPanel },
+    { label: `Dormir / despertar${sleepAccelerator ? ` (${sleepAccelerator})` : ''}`, click: toggleAlbaSleep },
     { label: 'Tamaño', submenu: [
       { label: 'Agrandar', click: () => scaleWindow(SCALE_STEP) },
       { label: 'Achicar', click: () => scaleWindow(1 / SCALE_STEP) },
@@ -266,19 +280,7 @@ app.on('second-instance', () => { window?.showInactive(); });
 
 app.whenReady().then(async () => {
   if (!primary) return;
-  protocol.handle('alba-clip', async (request) => {
-    try {
-      const url = new URL(request.url);
-      const relative = url.pathname.split('/').filter(Boolean).map((part) => decodeURIComponent(part)).join(path.sep);
-      const absolute = rootFile(relative);
-      const type = absolute ? MIME[path.extname(absolute).toLowerCase()] : null;
-      if (!absolute || !type) return new Response('no encontrado', { status: 404 });
-      const data = await fs.promises.readFile(absolute);
-      return new Response(data, { headers: { 'content-type': type, 'cache-control': 'no-cache' } });
-    } catch {
-      return new Response('no encontrado', { status: 404 });
-    }
-  });
+  handleClipProtocol(protocol, root);
 
   createWindow();
   connect();
@@ -290,6 +292,11 @@ app.whenReady().then(async () => {
   rebuildMenu();
 
   globalShortcut.register(INTERACTIVE_SHORTCUT, () => setInteractive(!interactive));
+  const accelerator = sleepShortcut(env);
+  if (registerSleepShortcut({ globalShortcut, accelerator, onPress: toggleAlbaSleep, warn: console.warn })) {
+    sleepAccelerator = accelerator;
+    rebuildMenu();
+  }
 });
 
 ipcMain.on('pet:ignore', (_event, ignore) => setIgnore(ignore));

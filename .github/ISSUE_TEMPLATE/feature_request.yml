@@ -1,0 +1,16 @@
+name: Idea o mejora
+description: Algo que Alba podría hacer
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: La idea
+      description: Qué te gustaría que hiciera Alba y en qué momento de tu trabajo.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: ¿Se puede hacer solo con JSON?
+      description: Muchas cosas se agregan editando config/ (reglas, escenas, comandos, recursos). Si ya lo intentaste, cuéntanos qué faltó.

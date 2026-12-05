@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "alba": {
+      "command": "node",
+      "args": [
+        "clients/mcp/server.mjs"
+      ]
+    }
+  }
+}

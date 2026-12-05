@@ -30,6 +30,31 @@ export function createBridgeClient({ env = readEnvironment(), timeoutMs = 1500, 
   return {
     state: () => request('/state'),
     event: (event) => request('/event', event),
-    intent: (intent) => request('/intent', intent)
+    intent: (intent) => request('/intent', intent),
+    control: (payload) => request('/control', payload),
+    // Suscripcion a /stream (SSE): llama a onState con cada estado nuevo.
+    stream(onState, { signal } = {}) {
+      if (!env.ALBA_TOKEN) return Promise.reject(new Error('Configura ALBA_TOKEN en .env y arranca npm start'));
+      return fetchImpl(`${base}/stream`, { headers: { 'X-Alba-Token': env.ALBA_TOKEN }, signal, redirect: 'error' })
+        .then(async (response) => {
+          if (!response.ok || !response.body) throw new Error(`Bridge HTTP ${response.status}`);
+          const decoder = new TextDecoder();
+          let buffer = '';
+          for await (const chunk of response.body) {
+            buffer += decoder.decode(chunk, { stream: true });
+            let index;
+            while ((index = buffer.indexOf('\n\n')) >= 0) {
+              const block = buffer.slice(0, index);
+              buffer = buffer.slice(index + 2);
+              const data = block.split('\n').filter((line) => line.startsWith('data: ')).map((line) => line.slice(6)).join('\n');
+              if (!data) continue;
+              try {
+                const payload = JSON.parse(data);
+                if (!payload.heartbeat) onState(payload);
+              } catch { /* bloque incompleto */ }
+            }
+          }
+        });
+    }
   };
 }

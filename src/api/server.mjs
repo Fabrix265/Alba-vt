@@ -55,6 +55,7 @@ export function createBridgeServer({
   subscribe,
   onEvent,
   onIntent,
+  onControl,
   logger = { log, error }
 } = {}) {
   if (host !== '127.0.0.1') throw new Error('El bridge solo puede escuchar en 127.0.0.1');
@@ -160,7 +161,15 @@ export function createBridgeServer({
       handlePost(req, res, onIntent);
       return;
     }
-    if (url.pathname === '/event' || url.pathname === '/intent' || url.pathname === '/state' || url.pathname === '/stream') {
+    if (route === 'POST /control') {
+      if (!onControl) {
+        sendJson(res, 501, { ok: false, error: 'onControl no configurado' });
+        return;
+      }
+      handlePost(req, res, onControl);
+      return;
+    }
+    if (['/event', '/intent', '/state', '/stream', '/control'].includes(url.pathname)) {
       sendJson(res, 405, { ok: false, error: `metodo no permitido: ${req.method}` });
       return;
     }

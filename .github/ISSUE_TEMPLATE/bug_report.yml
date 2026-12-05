@@ -1,0 +1,44 @@
+name: Algo no funciona
+description: Alba no reacciona, no arranca o hace algo raro
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. **No pegues tokens** (`ALBA_TOKEN`, `VTS_AUTH_TOKEN`) ni rutas privadas: `npm run doctor` ya los oculta.
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasó
+      description: Qué hiciste, qué esperabas y qué pasó en cambio.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Modo
+      options: [pngtuber, vtuber (VTube Studio), fake]
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agente de código
+      options: [opencode, Claude Code, MCP / HTTP propio, ninguno]
+  - type: input
+    id: os
+    attributes:
+      label: Sistema operativo
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04…
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Salida de npm run doctor
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Mensajes de la terminal de npm start (opcional)
+      render: text

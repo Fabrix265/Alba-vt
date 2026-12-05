@@ -256,13 +256,40 @@ parpadee, y un máximo de reacciones por minuto (`maxTransientsPerMinute`).
 - Más tranquila: sube `cooldownMs` en las reglas o baja `maxTransientsPerMinute`
   en `persona.json`.
 - Más expresiva: baja los `cooldownMs` o añade reglas para más herramientas.
-- Quitar una reacción automática: borra su regla de `rules.json`.
+- Apagar una reacción automática sin borrarla: `"enabled": false` en su regla
+  de `rules.json`, o desmárcala en el [panel](panel.md) (sección *Reacciones
+  automáticas*). Para volver a encenderla, quita esa línea o márcala otra vez.
 
-### Props (objetos en pantalla, solo VTuber)
+### Props (objetos en pantalla)
 
 Un PNG en `assets/props/`, registrado en `assets.json` con `"type": "item"`, y
-listado en `"props"` de una escena o en `args.props` de un comando. Ver
-[Añadir un recurso](adding-an-asset.md#props-solo-vtuber).
+listado en `"props"` de una escena o en `args.props` de un comando. En VTuber
+aparece como item de VTube Studio; en PNGTuber se dibuja encima del clip, en la
+posición y tamaño de `assets.json`. Ver [Añadir un recurso](adding-an-asset.md#props).
+
+### Sonidos
+
+Un efecto que suena **una vez al entrar en una escena** (por ejemplo, un
+«¡tadá!» al celebrar). Funciona en todos los modos.
+
+1. Copia el archivo a `assets/sounds/` (`.wav`, `.mp3`, `.ogg` o `.flac`).
+2. Regístralo en `config/assets.json`:
+
+   ```json
+   "tada": { "type": "sound", "file": "assets/sounds/tada.mp3", "volume": 0.6 }
+   ```
+
+3. Nómbralo en la escena, en `config/scenes.json`:
+
+   ```json
+   "celebrate": { "layer": "transient", "clip": "celebrate", "sound": "tada", "durationMs": 3000 }
+   ```
+
+`volume` (0 a 1) es opcional y se multiplica por `ALBA_SOUND_VOLUME`. Un mismo
+sonido no se repite en menos de 0,8 s. Si falta el archivo o el equipo no tiene
+reproductor, Alba sigue igual y lo avisa una vez. Apágalos con `ALBA_SOUNDS=false`
+o desde el panel. En macOS se usa `afplay`; en Linux, `paplay`, `aplay`,
+`mpg123` o `ffplay` (el primero que exista).
 
 ---
 
@@ -299,7 +326,7 @@ terminar, ante errores, al dormirse y al despertar. Viven en
   esperan.
 
 En modo PNGTuber las frases aparecen en el globo y mueven la boca; en VTuber,
-la boca se mueve. Cuando llegue la voz (Fase 2), las dirá en voz alta.
+la boca se mueve. Con [voz](voice.md) activada, además las dice en voz alta.
 
 ## Errores comunes
 

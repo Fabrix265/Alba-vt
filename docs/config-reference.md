@@ -29,9 +29,18 @@ Copia `.env.example` a `.env`. Los valores por defecto están en `.env.example`.
 | `ALBA_PET_TOKEN` | Clave de la ventana; vacío = usa `ALBA_TOKEN` | vacío |
 | `ALBA_PET_WINDOW` | Tamaño fijo `anchoxalto` (100–4000); vacío = automático | vacío |
 | `ALBA_PET_TRANSITION_MS` | Fundido entre clips en ms (`0` = corte seco, máx. 2000) | `250` |
-| `ALBA_SPEAK_RESPONSES` | `true` = Alba dice la respuesta de opencode frase a frase (solo viaja al bridge local) | `true` |
+| `ALBA_SPEAK_RESPONSES` | `true` = Alba dice la respuesta del agente (opencode o Claude Code) frase a frase (solo viaja al bridge local) | `true` |
 | `ALBA_PET_BUBBLE` | Estilo del globo PNGTuber: `terminal`, `comic`, `subtitulo` o `tarjeta` | `terminal` |
+| `ALBA_VOICE` | Voz: `auto`, `edge-tts`, `sapi` u `off`. Ver [Voz de Alba](voice.md) | `auto` |
+| `ALBA_VOICE_LANG` | Idioma para elegir la voz de Windows | `es` |
+| `ALBA_VOICE_NAME` | Nombre exacto de la voz (Windows o Edge) | vacío |
+| `ALBA_VOICE_RATE` / `ALBA_VOICE_VOLUME` | Velocidad (-10 a 10) y volumen (0 a 100) | `0` / `90` |
+| `ALBA_VOICE_MUTED` | Empezar con la voz silenciada | `false` |
+| `ALBA_EDGE_TTS_PYTHON` | Python con edge-tts instalado, si no es `python` del PATH | vacío |
 | `ALBA_LOG_EVENTS` | `true` = la terminal del bridge muestra cada evento, la regla que disparó y la escena | `false` |
+| `ALBA_SOUNDS` | `false` = sin efectos de sonido (también se cambia en vivo desde el panel) | `true` |
+| `ALBA_SOUND_VOLUME` | Volumen de los efectos de sonido (0 a 100) | `70` |
+| `ALBA_SLEEP_SHORTCUT` | Atajo global para dormir/despertar, en formato de Electron (`Control+Alt+D`, `Alt+F9`…). Lo registran la ventana PNGTuber y el panel. Vacío u `off` = sin atajo | `Control+Alt+D` |
 
 ## `scenes.json`
 
@@ -52,7 +61,8 @@ usan reglas, comandos y el MCP.
 | `talkingClip` | PNGTuber | Id del clip mientras habla |
 | `hotkey` | VTuber | Reutiliza el binding de otra escena (`"hotkey": "celebrate"`) o un nombre de hotkey de VTS |
 | `parameters` | VTuber | Plan B si no hay hotkey: `angleX`, `angleY`, `angleZ`, `smile`, `mouth`, `eyeOpen`, `eyeOpenRight`, `brow` (los alias de `bindings.json`) |
-| `props` | VTuber | Ids de props que aparecen con la escena |
+| `props` | ambos | Ids de props que aparecen con la escena (en VTuber como items de VTS; en PNGTuber dibujados encima del clip) |
+| `sound` | ambos | Id de un recurso `sound`: suena una vez al entrar en la escena |
 | `holdPoseWhileAsleep` | VTuber | Mantener `parameters` mientras duerme (escena `sleep`) |
 | `parameterRefreshMs` | VTuber | Cada cuánto se renueva esa pose (50–500) |
 | `lipSync` | ambos | `true` = la boca se mueve mientras dura la escena (ej. `answering`); en PNGTuber muestra `talkingClip` |
@@ -74,10 +84,12 @@ Reglas automáticas: evento → escena.
 | Campo | Qué hace |
 |---|---|
 | `id` | **Obligatorio.** Nombre único de la regla |
+| `enabled` | `false` apaga la regla sin borrarla (el panel lo cambia con un clic) |
+| `description` | Nota para ti |
 | `intent` | **Obligatorio.** Escena que se pide |
 | `when.type` | Tipo de evento (texto o lista): `session.start`, `session.busy`, `reasoning`, `tool.start`, `tool.end`, `response.start`, `response.end`, `session.idle`, `error`, `say`, `custom` |
 | `when.tool` | Nombre de herramienta (texto o lista) |
-| `when.source` | Quién envía (`opencode`, `mcp`, `demo`, `http`…) |
+| `when.source` | Quién envía (`opencode`, `claude-code`, `mcp`, `demo`, `http`…) |
 | `when.ok` | `true` / `false` |
 | `when.textIncludes` | El texto del evento contiene esto (sin distinguir mayúsculas) |
 | `when.state` | Condición sobre el estado de Alba: `asleep`, `deepSleep`, `effective`, `base`, `activity` (acepta `null`) |
@@ -128,10 +140,11 @@ Recursos por id. Ver [Añadir un recurso](adding-an-asset.md).
 
 | Campo | Qué hace |
 |---|---|
-| `type` | **Obligatorio.** `clip` (PNGTuber) o `item` (prop VTuber) |
-| `file` | **Obligatorio.** Ruta dentro de `assets/`. En clips, si no existe se acepta el mismo nombre con otra extensión admitida |
+| `type` | **Obligatorio.** `clip` (PNGTuber), `item` (prop; VTuber y PNGTuber) o `sound` (efecto de sonido; ambos modos) |
+| `file` | **Obligatorio.** Ruta dentro de `assets/`. Si no existe se acepta el mismo nombre con otra extensión admitida |
 | `fit`, `loop` | Clips: ajuste y repetición |
-| `position`, `size`, `layer` | Props: posición, tamaño y capa |
+| `position`, `size`, `layer` | Props: posición (`x`, `y` de -1 a 1; -1 = izquierda/abajo), tamaño (fracción de la pantalla en VTS o del ancho de la ventana en PNGTuber) y capa |
+| `volume` | Sonidos: de 0 a 1, multiplica `ALBA_SOUND_VOLUME` |
 | `description` | Nota para ti |
 
 ## `phrases.json`
